@@ -15,6 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+import app_sender
 import csi_core as core
 import monitor
 import vitals
@@ -85,7 +86,17 @@ def main():
     ap.add_argument("--demo", action="store_true", help="số mô phỏng, không cần ESP, không ghi nhật ký")
     ap.add_argument("--snapshot", help="lưu một khung ra PNG rồi thoát")
     ap.add_argument("--log-dir", default=str(Path(__file__).resolve().parent / "logs"))
+    ap.add_argument("--send", action="store_true", help="gửi số lên app VieGrand (cần khoá, xem app_sender.py)")
+    ap.add_argument("--config", help="config.json của ViegrandROI để đọc khoá")
+    ap.add_argument("--device-id", default="wifi-csi-1")
     args = ap.parse_args()
+
+    sender = None
+    if args.send:
+        key = app_sender.load_key(args.config)
+        if not key:
+            sys.exit("--send cần biến môi trường ALERT_API_KEY hoặc --config trỏ tới config.json có alert_key.")
+        sender = app_sender.Sender(key)
 
     cap = None
     if args.source != "none":
@@ -115,7 +126,10 @@ def main():
             if not ok:
                 break
             frame = cv2.resize(frame, (1280, 720))
-            overlay(frame, demo_state() if args.demo else real_state(app))
+            s = demo_state() if args.demo else real_state(app)
+            overlay(frame, s)
+            if sender and (args.demo or app.rate >= 20):  # mất tín hiệu thì ngừng gửi để app báo mất tín hiệu
+                sender.offer(app_sender.payload(args.device_id, s, bool(app and app.detector.moving)))
             if args.snapshot:
                 cv2.imwrite(args.snapshot, frame)
                 break

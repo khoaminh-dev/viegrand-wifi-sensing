@@ -50,3 +50,13 @@ git commit -m "mo ta thay doi"
 ```powershell
 git push
 ```
+
+## 5. Gửi số lên app VieGrand (CHƯA dùng được: máy chủ chưa có địa chỉ nhận)
+
+Sau khi phía app triển khai xong, chạy trong thư mục `pc`, trỏ tới `config.json` của ViegrandROI để lấy khoá:
+
+```powershell
+python camera_vitals.py --send --config "C:\duong\dan\config.json"
+```
+
+Thêm `--demo` để gửi số mô phỏng (app gắn nhãn dữ liệu giả lập). Không chép khoá vào repo.
