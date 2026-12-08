@@ -1,0 +1,8 @@
+# firmware gốc có thể chứa mật khẩu WiFi
+backup/
+*.bin
+# số liệu đo người thật
+logs/
+*.npz
+*.csv
+__pycache__/
