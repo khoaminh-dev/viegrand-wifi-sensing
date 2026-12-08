@@ -1,9 +1,0 @@
-{
-  "additionalFiles": "..\\..",
-  "compiler.optimization_flags": "-Os",
-  "customBuildProperties": "",
-  "fqbn": "esp32:esp32:esp32:UploadSpeed=230400",
-  "hardwareFolders": "C:\\Users\\admin\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12,C:\\Users\\admin\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12",
-  "otherLibrariesFolders": "C:\\Users\\admin\\OneDrive\\Tài liệu\\Arduino\\libraries",
-  "sketchLocation": "C:\\workspace\\project\\viegrand\\wifi_sensing\\firmware\\tx_esp32"
-}

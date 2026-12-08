@@ -6,3 +6,4 @@ logs/
 *.npz
 *.csv
 __pycache__/
+build/
