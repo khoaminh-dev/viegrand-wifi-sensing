@@ -5,7 +5,7 @@ Máy kia cần: Git, Arduino IDE 2 (cài board "esp32" của Espressif, bản 3.
 ## 1. Lấy code
 
 ```powershell
-git clone <ĐỊA_CHỈ_REPO> viegrand-wifi
+git clone https://github.com/khoaminh-dev/viegrand-wifi-sensing.git viegrand-wifi
 ```
 
 Lần sau chỉ cần cập nhật (chạy trong thư mục đã clone):
