@@ -7,3 +7,6 @@ logs/
 *.csv
 __pycache__/
 build/
+
+# thong tin WiFi cua hotspot
+wifi_secrets.h

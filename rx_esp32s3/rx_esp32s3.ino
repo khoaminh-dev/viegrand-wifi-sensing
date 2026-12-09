@@ -9,8 +9,10 @@
 //
 // Máy tính gửi xuống 1 ký tự để đổi màu LED: C = đang hiệu chuẩn, E = yên, P = có chuyển động.
 #include <WiFi.h>
+#include <WiFiUdp.h>
 #include <esp_wifi.h>
 #include "protocol.h"
+#include "wifi_secrets.h"   // WIFI_SSID / WIFI_PASS: tao tu wifi_secrets.example.h, KHONG commit
 
 static const uint32_t BAUD = 921600;
 // LED RGB trên bo: bản S3 DevKitC dùng GPIO48 hoặc GPIO38 tùy đời. Chưa biết bo này dùng chân nào
@@ -30,6 +32,7 @@ struct CsiItem {
 };
 
 static QueueHandle_t g_queue;
+static WiFiUDP g_udp;
 static volatile uint32_t g_other = 0, g_noMagic = 0, g_queueDrop = 0;
 
 #define CHECK(x) check((x), #x)
@@ -102,7 +105,12 @@ static void sendFrame(const CsiItem &item) {
   memcpy(p, item.csi, item.len); p += item.len;
   const uint16_t crc = crc16(out + 4, 4 + len);
   memcpy(p, &crc, 2);        p += 2;
-  Serial.write(out, p - out);
+  Serial.write(out, p - out);  // van ghi ra USB nhu cu (cam day thi monitor.py / dashboard.py van chay)
+  // Khong day: moi khung CSI la mot goi UDP broadcast trong mang hotspot, may tinh nghe cong VG_UDP_PORT.
+  if (WiFi.status() == WL_CONNECTED && g_udp.beginPacket(WiFi.broadcastIP(), VG_UDP_PORT)) {
+    g_udp.write(out, p - out);
+    g_udp.endPacket();
+  }
 }
 
 static void ledColor(uint8_t r, uint8_t g, uint8_t b) {
@@ -139,7 +147,18 @@ void setup() {
   WiFi.mode(WIFI_STA);
   CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
   CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20));
-  CHECK(esp_wifi_set_channel(VG_CHANNEL, WIFI_SECOND_CHAN_NONE));
+  // Vao hotspot; bo phat vao cung hotspot nen hai bo tu dung chung kenh.
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  for (int i = 0; WiFi.status() != WL_CONNECTED && i < 30; i++) delay(500);   // toi da 15 giay
+  if (WiFi.status() != WL_CONNECTED) {
+    // Khong co hotspot: chay nhu ban cu tren kenh co dinh, chi gui qua cap USB.
+    Serial.println("# Khong vao duoc WiFi, chay kenh co dinh (che do cam day).");
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect();
+    delay(200);
+    CHECK(esp_wifi_set_channel(VG_CHANNEL, WIFI_SECOND_CHAN_NONE));
+  }
 
   wifi_promiscuous_filter_t filter = {};
   filter.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT;  // ESP-NOW là khung quản lý (action)
@@ -158,7 +177,7 @@ void setup() {
   CHECK(esp_wifi_set_csi_rx_cb(onCsi, nullptr));
   CHECK(esp_wifi_set_csi(true));
 
-  Serial.printf("# VieGrand CSI RX: kenh %d, chi nhan tu %02X:%02X:%02X:%02X:%02X:%02X\n", VG_CHANNEL,
+  Serial.printf("# VieGrand CSI RX: kenh %d, IP %s, UDP %d, chi nhan tu %02X:%02X:%02X:%02X:%02X:%02X\n", WiFi.channel(), WiFi.localIP().toString().c_str(), VG_UDP_PORT,
                 VG_TX_MAC[0], VG_TX_MAC[1], VG_TX_MAC[2], VG_TX_MAC[3], VG_TX_MAC[4], VG_TX_MAC[5]);
 }
 

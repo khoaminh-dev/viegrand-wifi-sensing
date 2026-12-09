@@ -2,7 +2,8 @@
 #pragma once
 #include <stdint.h>
 
-#define VG_CHANNEL      11    // 2.4 GHz channel used by both boards
+#define VG_CHANNEL      11    // only used by the USB-only build; wireless build follows the hotspot channel
+#define VG_UDP_PORT     4210  // receiver broadcasts each CSI frame to this UDP port
 #define VG_TX_RATE_HZ   100   // beacons per second
 
 // Locally administered MAC the transmitter takes; the receiver accepts CSI from this address only.

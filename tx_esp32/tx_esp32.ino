@@ -5,6 +5,7 @@
 #include <esp_now.h>
 #include <esp_timer.h>
 #include "protocol.h"
+#include "wifi_secrets.h"   // WIFI_SSID / WIFI_PASS: tao tu wifi_secrets.example.h, KHONG commit
 
 static const int LED_PIN = 2;  // LED xanh trên nhiều bo ESP32; chưa xác nhận trên bo này
 static const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -43,13 +44,23 @@ void setup() {
   CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
   CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20));
   CHECK(esp_wifi_set_mac(WIFI_IF_STA, VG_TX_MAC));
-  CHECK(esp_wifi_set_channel(VG_CHANNEL, WIFI_SECOND_CHAN_NONE));
+  // Vao cung hotspot voi bo thu: ca hai tu dung chung kenh cua hotspot.
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  for (int i = 0; WiFi.status() != WL_CONNECTED && i < 30; i++) delay(500);   // toi da 15 giay
+  if (WiFi.status() != WL_CONNECTED) {
+    // Khong co hotspot (vd. mai khong co WiFi): chay nhu ban cu tren kenh co dinh de dung voi bo thu cam day.
+    Serial.println("Khong vao duoc WiFi, chay kenh co dinh (che do cam day).");
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect();
+    delay(200);
+    CHECK(esp_wifi_set_channel(VG_CHANNEL, WIFI_SECOND_CHAN_NONE));
+  }
 
   CHECK(esp_now_init());
   CHECK(esp_now_register_send_cb(onSent));
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, BROADCAST, 6);
-  peer.channel = VG_CHANNEL;
+  peer.channel = 0;  // 0 = kenh hien tai
   peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
   CHECK(esp_now_add_peer(&peer));
@@ -68,7 +79,7 @@ void setup() {
 
   uint8_t mac[6];  // đọc từ driver: WiFi.macAddress() vẫn trả MAC gốc sau khi đổi
   CHECK(esp_wifi_get_mac(WIFI_IF_STA, mac));
-  Serial.printf("VieGrand CSI TX: kenh %d, %d goi/s, MAC %02X:%02X:%02X:%02X:%02X:%02X\n", VG_CHANNEL,
+  Serial.printf("VieGrand CSI TX: kenh %d, %d goi/s, MAC %02X:%02X:%02X:%02X:%02X:%02X\n", WiFi.channel(),
                 VG_TX_RATE_HZ, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
