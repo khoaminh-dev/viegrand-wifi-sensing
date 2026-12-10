@@ -1,4 +1,8 @@
-// Sao chep thanh wifi_secrets.h (file do bi git bo qua) roi dien hotspot 2.4 GHz cua dien thoai.
+// Sao chep thanh wifi_secrets.h (file do bi git bo qua) roi dien cac mang co the dung, mang uu tien dung dau.
+// Hai bo (phat va thu) phai co CUNG danh sach, CUNG thu tu. Mang khong mat khau: de "".
 #pragma once
-#define WIFI_SSID "ten-hotspot"
-#define WIFI_PASS "mat-khau-hotspot"
+struct KnownWifi { const char *ssid; const char *pass; };
+static const KnownWifi KNOWN_WIFI[] = {
+  {"ten-hotspot", "mat-khau-hotspot"},
+  {"Studio 1", ""},
+};

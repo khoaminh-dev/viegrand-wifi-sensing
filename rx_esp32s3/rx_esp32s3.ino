@@ -12,7 +12,7 @@
 #include <WiFiUdp.h>
 #include <esp_wifi.h>
 #include "protocol.h"
-#include "wifi_secrets.h"   // WIFI_SSID / WIFI_PASS: tao tu wifi_secrets.example.h, KHONG commit
+#include "wifi_secrets.h"   // danh sach mang: tao tu wifi_secrets.example.h, KHONG commit
 
 static const uint32_t BAUD = 921600;
 // LED RGB trên bo: bản S3 DevKitC dùng GPIO48 hoặc GPIO38 tùy đời. Chưa biết bo này dùng chân nào
@@ -31,6 +31,27 @@ struct CsiItem {
   int8_t   csi[CSI_MAX];
 };
 
+
+// Thu lan luot cac mang trong KNOWN_WIFI (theo thu tu uu tien), mang nao dang co song thi vao. Mang mo: mat khau "".
+static bool connectKnownWifi(uint32_t budgetMs) {
+  const uint32_t t0 = millis();
+  while (millis() - t0 < budgetMs) {
+    const int found = WiFi.scanNetworks(false, false, false, 300);
+    for (const KnownWifi &k : KNOWN_WIFI) {
+      for (int j = 0; j < found; j++) {
+        if (WiFi.SSID(j) != k.ssid) continue;
+        WiFi.begin(k.ssid, k.pass[0] ? k.pass : nullptr);
+        for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+        if (WiFi.status() == WL_CONNECTED) return true;
+        WiFi.disconnect();
+        break;
+      }
+    }
+    WiFi.scanDelete();
+    delay(500);
+  }
+  return false;
+}
 static QueueHandle_t g_queue;
 static WiFiUDP g_udp;
 static volatile uint32_t g_other = 0, g_noMagic = 0, g_queueDrop = 0;
@@ -149,8 +170,7 @@ void setup() {
   CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20));
   // Vao hotspot; bo phat vao cung hotspot nen hai bo tu dung chung kenh.
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  for (int i = 0; WiFi.status() != WL_CONNECTED && i < 30; i++) delay(500);   // toi da 15 giay
+  connectKnownWifi(20000);   // toi da 20 giay
   if (WiFi.status() != WL_CONNECTED) {
     // Khong co hotspot: chay nhu ban cu tren kenh co dinh, chi gui qua cap USB.
     Serial.println("# Khong vao duoc WiFi, chay kenh co dinh (che do cam day).");

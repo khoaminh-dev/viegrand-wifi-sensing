@@ -5,11 +5,32 @@
 #include <esp_now.h>
 #include <esp_timer.h>
 #include "protocol.h"
-#include "wifi_secrets.h"   // WIFI_SSID / WIFI_PASS: tao tu wifi_secrets.example.h, KHONG commit
+#include "wifi_secrets.h"   // danh sach mang: tao tu wifi_secrets.example.h, KHONG commit
 
 static const int LED_PIN = 2;  // LED xanh trên nhiều bo ESP32; chưa xác nhận trên bo này
 static const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
+
+// Thu lan luot cac mang trong KNOWN_WIFI (theo thu tu uu tien), mang nao dang co song thi vao. Mang mo: mat khau "".
+static bool connectKnownWifi(uint32_t budgetMs) {
+  const uint32_t t0 = millis();
+  while (millis() - t0 < budgetMs) {
+    const int found = WiFi.scanNetworks(false, false, false, 300);
+    for (const KnownWifi &k : KNOWN_WIFI) {
+      for (int j = 0; j < found; j++) {
+        if (WiFi.SSID(j) != k.ssid) continue;
+        WiFi.begin(k.ssid, k.pass[0] ? k.pass : nullptr);
+        for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+        if (WiFi.status() == WL_CONNECTED) return true;
+        WiFi.disconnect();
+        break;
+      }
+    }
+    WiFi.scanDelete();
+    delay(500);
+  }
+  return false;
+}
 static volatile uint32_t g_seq = 0, g_ok = 0, g_fail = 0, g_queueErr = 0;
 
 #define CHECK(x) check((x), #x)
@@ -44,9 +65,8 @@ void setup() {
   CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
   CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20));
   CHECK(esp_wifi_set_mac(WIFI_IF_STA, VG_TX_MAC));
-  // Vao cung hotspot voi bo thu: ca hai tu dung chung kenh cua hotspot.
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  for (int i = 0; WiFi.status() != WL_CONNECTED && i < 30; i++) delay(500);   // toi da 15 giay
+  // Vao cung mang voi bo thu: ca hai tu dung chung kenh cua hotspot.
+  connectKnownWifi(20000);   // toi da 20 giay
   if (WiFi.status() != WL_CONNECTED) {
     // Khong co hotspot (vd. mai khong co WiFi): chay nhu ban cu tren kenh co dinh de dung voi bo thu cam day.
     Serial.println("Khong vao duoc WiFi, chay kenh co dinh (che do cam day).");
